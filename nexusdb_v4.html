@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUSDB</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────
+   ROOT & RESET
+───────────────────────────────────────── */
+:root {
+  --bg:        #111214;
+  --bg2:       #18191c;
+  --bg3:       #1e2024;
+  --bg4:       #25272c;
+  --bg5:       #2c2f35;
+  --surface:   #1e2024;
+  --surface2:  #25272c;
+  --surface3:  #2c2f35;
+  --border:    rgba(255,255,255,0.06);
+  --border2:   rgba(255,255,255,0.1);
+  --accent:    #4f8ef7;
+  --accent2:   #3a7cf5;
+  --accent-dim:rgba(79,142,247,0.12);
+  --accent-glow:rgba(79,142,247,0.25);
+  --red:       #ff4455;
+  --red-dim:   rgba(255,68,85,0.12);
+  --green:     #3dba6c;
+  --orange:    #f59e0b;
+  --text:      #e3e5e8;
+  --text2:     #9ca3af;
+  --text3:     #6b7280;
+  --font:      'Manrope', sans-serif;
+  --font2:     'Inter', sans-serif;
+  --radius:    12px;
+  --radius2:   8px;
+  --radius3:   6px;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; background:var(--bg); overflow:hidden; }
+body { font-family:var(--font); color:var(--text); cursor:none; }
+button, input { font-family:var(--font); cursor:none; }
+input { cursor:text; }
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--bg5); border-radius:2px; }
+::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+/* ─────────────────────────────────────────
+   CUSTOM CURSOR
+───────────────────────────────────────── */
+.cur-dot {
+  position:fixed; width:8px; height:8px; border-radius:50%;
+  background:var(--accent); pointer-events:none; z-index:99999;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 10px var(--accent-glow);
+  transition:transform .08s, background .2s;
+}
+.cur-ring {
+  position:fixed; width:28px; height:28px; border-radius:50%;
+  border:1.5px solid rgba(79,142,247,0.5); pointer-events:none; z-index:99998;
+  transform:translate(-50%,-50%);
+  transition:width .25s cubic-bezier(0.34,1.56,0.64,1), height .25s cubic-bezier(0.34,1.56,0.64,1), border-color .25s, transform .07s linear;
+}
+.cur-ring.hover { width:40px; height:40px; border-color:var(--accent); }
+
+/* ─────────────────────────────────────────
+   AUTH
+───────────────────────────────────────── */
+#auth {
+  position:fixed; inset:0; z-index:9000;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--bg);
+  transition:opacity .5s, transform .5s;
+}
+.auth-bg {
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse 60% 60% at 50% 40%, rgba(79,142,247,0.07) 0%, transparent 70%);
+}
+.auth-box {
+  position:relative; z-index:1; width:420px;
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:var(--radius); padding:40px;
+  box-shadow:0 24px 80px rgba(0,0,0,0.5);
+  animation:auth-in .5s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes auth-in { from{opacity:0;transform:translateY(24px) scale(.97)} to{opacity:1;transform:none} }
+.auth-logo {
+  display:flex; align-items:center; gap:10px; justify-content:center; margin-bottom:8px;
+}
+.auth-logo-icon {
+  width:40px; height:40px; border-radius:10px;
+  background:linear-gradient(135deg, var(--accent2), #6366f1);
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+  box-shadow:0 4px 16px rgba(79,142,247,0.35);
+}
+.auth-logo-text { font-size:22px; font-weight:800; letter-spacing:-.5px; }
+.auth-subtitle { text-align:center; color:var(--text2); font-size:13px; margin-bottom:30px; }
+
+.auth-tabs { display:flex; background:var(--bg3); border-radius:var(--radius2); padding:4px; margin-bottom:24px; }
+.a-tab {
+  flex:1; padding:9px; border-radius:6px; background:transparent; border:none;
+  font-size:13px; font-weight:600; color:var(--text3); transition:all .2s;
+}
+.a-tab.on { background:var(--surface3); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,0.3); }
+
+.field { margin-bottom:16px; }
+.field label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:6px; letter-spacing:.3px; }
+.field input {
+  width:100%; background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--radius2); padding:11px 14px;
+  color:var(--text); font-size:14px; outline:none; transition:all .2s;
+}
+.field input::placeholder { color:var(--text3); }
+.field input:focus { border-color:var(--accent); background:var(--bg4); box-shadow:0 0 0 3px rgba(79,142,247,0.12); }
+
+.cap-row {
+  display:flex; align-items:center; gap:12px; background:var(--bg3);
+  border:1px solid var(--border); border-radius:var(--radius2); padding:11px 14px;
+  margin-bottom:20px; user-select:none; transition:border-color .2s;
+}
+.cap-row:hover { border-color:var(--border2); }
+.cap-check {
+  width:20px; height:20px; border:2px solid var(--text3); border-radius:4px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .25s;
+}
+.cap-check.ok { background:var(--green); border-color:var(--green); }
+.cap-txt { font-size:13px; color:var(--text2); }
+
+.btn-auth {
+  width:100%; padding:13px; border-radius:var(--radius2); border:none;
+  background:linear-gradient(135deg, var(--accent), #6366f1);
+  color:#fff; font-size:14px; font-weight:700;
+  transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 4px 20px rgba(79,142,247,0.3);
+}
+.btn-auth:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(79,142,247,0.4); }
+.btn-auth:active { transform:translateY(0); }
+
+.auth-err { font-size:12px; color:var(--red); text-align:center; min-height:18px; margin-top:10px; }
+.brute-info { margin-top:8px; }
+.brute-txt { font-size:11px; color:var(--red); margin-bottom:5px; }
+.brute-bar { height:2px; background:rgba(255,68,85,0.15); border-radius:1px; }
+.brute-fill { height:100%; background:var(--red); border-radius:1px; transition:width .5s; }
+.auth-demo { text-align:center; margin-top:16px; font-size:12px; color:var(--text3); }
+.auth-demo span { color:var(--accent); }
+
+/* ─────────────────────────────────────────
+   APP LAYOUT
+───────────────────────────────────────── */
+#app { display:none; height:100vh; }
+#app.on { display:flex; }
+
+/* ─────────────────────────────────────────
+   SIDEBAR
+───────────────────────────────────────── */
+.sidebar {
+  width:228px; flex-shrink:0;
+  background:var(--bg2); border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+
+/* Avatar zone */
+.sb-profile {
+  padding:20px 16px 14px;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  border-bottom:1px solid var(--border);
+}
+.sb-avatar-wrap { position:relative; }
+.sb-avatar {
+  width:64px; height:64px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), #6366f1);
+  border:2.5px solid var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; font-weight:700;
+  box-shadow:0 0 0 4px rgba(79,142,247,0.15);
+  transition:all .3s cubic-bezier(0.34,1.56,0.64,1);
+  cursor:none;
+}
+.sb-avatar:hover { transform:scale(1.06); box-shadow:0 0 0 6px rgba(79,142,247,0.2); }
+.sb-status {
+  position:absolute; bottom:2px; right:2px;
+  width:14px; height:14px; border-radius:50%;
+  background:var(--green); border:2px solid var(--bg2);
+  box-shadow:0 0 6px rgba(61,186,108,0.5);
+}
+.sb-name { font-size:15px; font-weight:700; letter-spacing:-.2px; }
+.sb-handle { font-size:12px; color:var(--text3); }
+
+/* Nav sections */
+.sb-nav { flex:1; overflow-y:auto; padding:10px 10px; }
+.sb-section { margin-bottom:4px; }
+.sb-section-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:6px 8px 4px; cursor:none;
+}
+.sb-section-label { font-size:11px; font-weight:700; color:var(--text3); letter-spacing:.8px; text-transform:uppercase; }
+.sb-section-icon { color:var(--text3); font-size:12px; transition:transform .25s; }
+.sb-item {
+  display:flex; align-items:center; gap:11px; padding:9px 10px;
+  border-radius:var(--radius3); color:var(--text2); font-size:14px; font-weight:500;
+  transition:all .2s; position:relative; cursor:none;
+}
+.sb-item:hover { background:var(--bg4); color:var(--text); }
+.sb-item.on { background:var(--accent-dim); color:var(--accent); font-weight:600; }
+.sb-item.on::before {
+  content:''; position:absolute; left:0; top:25%; bottom:25%;
+  width:3px; background:var(--accent); border-radius:0 3px 3px 0;
+  box-shadow:0 0 8px var(--accent-glow);
+}
+.sb-icon { width:20px; text-align:center; font-size:16px; flex-shrink:0; transition:transform .3s cubic-bezier(0.34,1.56,0.64,1); }
+.sb-item:hover .sb-icon { transform:scale(1.15) rotate(5deg); }
+.sb-badge {
+  margin-left:auto; font-size:10px; font-weight:700; padding:2px 7px;
+  border-radius:20px; background:var(--accent); color:#fff;
+  box-shadow:0 2px 8px rgba(79,142,247,0.3);
+}
+.sb-badge.pro { background:linear-gradient(135deg,#f59e0b,#ef4444); }
+.sb-badge.new { background:var(--red); }
+
+/* Sidebar bottom */
+.sb-bottom {
+  padding:12px 16px; border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-around;
+}
+.sb-bottom-btn {
+  width:36px; height:36px; border-radius:var(--radius3); background:transparent; border:none;
+  color:var(--text3); font-size:18px; display:flex; align-items:center; justify-content:center;
+  transition:all .2s;
+}
+.sb-bottom-btn:hover { background:var(--bg4); color:var(--text); }
+
+/* ─────────────────────────────────────────
+   MAIN CONTENT
+───────────────────────────────────────── */
+.main { flex:1; display:flex; overflow:hidden; min-width:0; }
+.center { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; padding:20px 0 20px 20px; gap:16px; }
+.right-col { width:300px; flex-shrink:0; display:flex; flex-direction:column; padding:20px; gap:14px; overflow:hidden; }
+
+/* ─────────────────────────────────────────
+   PAGES
+───────────────────────────────────────── */
+.page { display:none; flex:1; overflow-y:auto; padding-right:20px; }
+.page.on { display:flex; flex-direction:column; gap:16px; animation:page-slide .35s cubic-bezier(0.4,0,0.2,1); }
+@keyframes page-slide { from{opacity:0;transform:translateX(12px)} to{opacity:1;transform:none} }
+
+/* ─────────────────────────────────────────
+   GAME CARD (Home)
+───────────────────────────────────────── */
+.game-card {
+  background:var(--surface); border-radius:var(--radius); border:1px solid var(--border);
+  overflow:hidden; flex-shrink:0;
+}
+.game-header {
+  display:flex; align-items:center; gap:12px; padding:14px 18px;
+  border-bottom:1px solid var(--border);
+}
+.game-header-icon {
+  width:34px; height:34px; border-radius:var(--radius3);
+  background:var(--accent-dim); display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.game-header-info { flex:1; }
+.game-header-title { font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+.mini-jeu-badge {
+  font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px;
+  background:var(--accent-dim); color:var(--accent); border:1px solid rgba(79,142,247,0.2);
+}
+.game-header-sub { font-size:12px; color:var(--text3); margin-top:2px; }
+.game-body {
+  position:relative; background:#0d0f12;
+  display:flex; align-items:center; justify-content:center;
+  height:230px; overflow:hidden;
+}
+#gc { position:absolute; inset:0; width:100%; height:100%; }
+.game-start-overlay {
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+  background:rgba(13,15,18,0.85); backdrop-filter:blur(2px);
+  z-index:10;
+}
+.game-start-title { font-size:20px; font-weight:800; }
+.game-start-hint { font-size:12px; color:var(--text3); }
+.btn-play {
+  display:flex; align-items:center; gap:8px;
+  padding:11px 28px; background:var(--accent); border:none; border-radius:var(--radius2);
+  color:#fff; font-size:14px; font-weight:700;
+  box-shadow:0 4px 18px rgba(79,142,247,0.4);
+  transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.btn-play:hover { transform:translateY(-2px) scale(1.03); box-shadow:0 8px 24px rgba(79,142,247,0.5); background:#5b98ff; }
+.key-hint {
+  display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text3);
+}
+.key-box {
+  display:inline-flex; align-items:center; padding:2px 8px;
+  background:var(--bg4); border:1px solid var(--border2); border-radius:4px;
+  font-size:11px; font-weight:700; color:var(--text2);
+  box-shadow:0 2px 0 var(--bg5);
+}
+.game-over-overlay {
+  position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  background:rgba(13,15,18,0.9); backdrop-filter:blur(4px); z-index:10;
+}
+.game-over-overlay.show { display:flex; animation:fade-in .3s; }
+@keyframes fade-in { from{opacity:0} to{opacity:1} }
+.go-title { font-size:32px; font-weight:800; color:var(--red); }
+.go-score { font-size:48px; font-weight:800; color:var(--text); line-height:1; }
+.go-sub { font-size:12px; color:var(--text3); }
+.game-hud {
+  position:absolute; top:12px; left:0; right:0;
+  display:flex; justify-content:space-between; padding:0 16px;
+  pointer-events:none; z-index:5;
+}
+.hud-item { font-size:12px; font-weight:700; color:rgba(255,255,255,0.7); background:rgba(0,0,0,0.4); padding:3px 10px; border-radius:20px; }
+
+/* ─────────────────────────────────────────
+   ACTIVITY FEED
+───────────────────────────────────────── */
+.activity-card {
+  background:var(--surface); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden;
+}
+.activity-tabs {
+  display:flex; align-items:center; padding:0 18px; border-bottom:1px solid var(--border); gap:0;
+}
+.act-tab {
+  display:flex; align-items:center; gap:7px; padding:14px 16px 13px;
+  font-size:13px; font-weight:600; color:var(--text3); background:none; border:none;
+  border-bottom:2px solid transparent; transition:all .2s; position:relative;
+}
+.act-tab.on { color:var(--text); border-bottom-color:var(--accent); }
+.act-tab .act-tab-icon { font-size:14px; }
+.act-tab-label { font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+.realtime-dot {
+  font-size:11px; color:var(--text3); padding:3px 10px; border-radius:20px;
+  background:var(--bg3); margin-left:auto; display:flex; align-items:center; gap:5px;
+}
+.rt-dot { width:5px; height:5px; border-radius:50%; background:var(--green); animation:pulse-green 2s infinite; }
+@keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.activity-body { padding:16px 18px; max-height:200px; overflow-y:auto; }
+.act-item {
+  padding:12px 0; border-bottom:1px solid var(--border);
+  animation:act-slide .3s ease;
+}
+.act-item:last-child { border-bottom:none; }
+@keyframes act-slide { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.act-title { font-size:14px; font-weight:600; margin-bottom:2px; }
+.act-meta { font-size:12px; color:var(--text3); display:flex; align-items:center; gap:6px; }
+.act-type {
+  font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:.5px;
+}
+.act-type.member { background:rgba(61,186,108,0.12); color:var(--green); }
+.act-type.search { background:var(--accent-dim); color:var(--accent); }
+.act-type.ban { background:var(--red-dim); color:var(--red); }
+
+/* ─────────────────────────────────────────
+   SEARCH PAGE
+───────────────────────────────────────── */
+.search-header { margin-bottom:4px; }
+.search-header h2 { font-size:20px; font-weight:800; margin-bottom:4px; }
+.search-header p { font-size:13px; color:var(--text3); line-height:1.6; }
+.search-header p span { color:var(--accent); }
+
+.search-bar-wrap {
+  position:relative;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:20px;
+}
+.search-bar-inner { position:relative; display:flex; gap:10px; margin-bottom:14px; }
+.s-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:16px; color:var(--text3); }
+.s-input {
+  flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius2);
+  padding:12px 14px 12px 42px; color:var(--text); font-size:14px; outline:none; transition:all .25s;
+}
+.s-input::placeholder { color:var(--text3); }
+.s-input:focus { border-color:var(--accent); background:var(--bg4); box-shadow:0 0 0 3px rgba(79,142,247,0.1); }
+.btn-search {
+  padding:12px 22px; background:var(--accent); border:none; border-radius:var(--radius2);
+  color:#fff; font-size:13px; font-weight:700; white-space:nowrap;
+  transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 2px 12px rgba(79,142,247,0.3);
+}
+.btn-search:hover { background:#5b98ff; transform:translateY(-1px); box-shadow:0 6px 20px rgba(79,142,247,0.4); }
+
+.search-chips { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.chip-label { font-size:11px; color:var(--text3); font-weight:600; }
+.chip {
+  padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600;
+  background:var(--bg3); border:1px solid var(--border); color:var(--text3);
+  transition:all .2s;
+}
+.chip:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.chip.on { background:var(--accent-dim); border-color:rgba(79,142,247,0.3); color:var(--accent); }
+
+.results-grid { display:flex; flex-direction:column; gap:8px; }
+.result-card {
+  display:grid; grid-template-columns:46px 1fr auto; gap:14px; align-items:center;
+  padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius2);
+  transition:all .2s cubic-bezier(0.34,1.56,0.64,1);
+}
+.result-card:hover { border-color:var(--border2); background:var(--surface2); transform:translateX(3px); }
+.r-av {
+  width:46px; height:46px; border-radius:var(--radius2); font-size:18px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, var(--accent2), #6366f1);
+}
+.r-name { font-size:14px; font-weight:700; margin-bottom:3px; }
+.r-meta { font-size:12px; color:var(--text3); }
+.r-tags { display:flex; gap:5px; margin-top:5px; }
+.tag { padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:.3px; }
+.t-fm { background:rgba(79,142,247,0.12); color:var(--accent); }
+.t-mc { background:rgba(245,158,11,0.12); color:var(--orange); }
+.t-ban { background:var(--red-dim); color:var(--red); }
+.t-on { background:rgba(61,186,108,0.12); color:var(--green); }
+.r-val { font-size:16px; font-weight:800; color:var(--text); text-align:right; }
+.r-vlbl { font-size:11px; color:var(--text3); text-align:right; }
+.empty-state { text-align:center; padding:48px 20px; color:var(--text3); }
+.empty-ic { font-size:36px; margin-bottom:12px; opacity:.4; }
+.empty-txt { font-size:13px; }
+
+/* ─────────────────────────────────────────
+   FIVEM PAGE
+───────────────────────────────────────── */
+.fm-page-header {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px;
+}
+.fm-page-title { font-size:18px; font-weight:800; margin-bottom:4px; display:flex; align-items:center; gap:10px; }
+.fm-page-desc { font-size:13px; color:var(--text3); line-height:1.7; margin-bottom:18px; }
+.fm-page-desc span { color:var(--accent); font-weight:600; }
+.fm-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.fm-pill {
+  display:flex; align-items:center; gap:6px; padding:6px 14px;
+  border-radius:20px; font-size:12px; font-weight:600;
+  background:var(--accent-dim); border:1px solid rgba(79,142,247,0.2); color:var(--accent);
+}
+
+.fm-stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.fm-stat {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius2);
+  padding:14px 16px; transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.fm-stat:hover { border-color:var(--border2); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,0.2); }
+.fm-stat-v { font-size:28px; font-weight:800; color:var(--accent); line-height:1; }
+.fm-stat-l { font-size:11px; color:var(--text3); margin-top:4px; font-weight:600; }
+
+.table-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.table-head {
+  display:grid; grid-template-columns:40px 1fr 110px 120px 110px 80px;
+  padding:10px 16px; border-bottom:1px solid var(--border);
+  background:var(--bg3);
+}
+.table-head div { font-size:11px; font-weight:700; color:var(--text3); letter-spacing:.5px; text-transform:uppercase; }
+.table-row {
+  display:grid; grid-template-columns:40px 1fr 110px 120px 110px 80px;
+  padding:12px 16px; border-bottom:1px solid var(--border); align-items:center;
+  transition:background .15s;
+}
+.table-row:hover { background:var(--bg3); }
+.table-row:last-child { border-bottom:none; }
+.t-num { font-size:12px; color:var(--text3); font-weight:600; }
+.t-nm { font-size:14px; font-weight:600; }
+.t-id { font-size:11px; color:var(--text3); margin-top:1px; }
+.bdg { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+.b-on { background:rgba(61,186,108,0.12); color:var(--green); }
+.b-off { background:rgba(255,255,255,0.05); color:var(--text3); }
+.b-ban { background:var(--red-dim); color:var(--red); }
+.b-rank { background:var(--accent-dim); color:var(--accent); }
+.t-money { font-size:13px; font-weight:700; color:var(--green); }
+.t-warns { font-size:13px; font-weight:700; color:var(--orange); }
+.no-data { text-align:center; padding:48px 20px; color:var(--text3); }
+.no-data-ic { font-size:32px; margin-bottom:12px; opacity:.3; }
+.no-data-txt { font-size:13px; line-height:1.8; }
+.no-data-txt strong { color:var(--accent); }
+
+/* ─────────────────────────────────────────
+   MINECRAFT PAGE
+───────────────────────────────────────── */
+.mc-header {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px;
+}
+.mc-title { font-size:18px; font-weight:800; margin-bottom:4px; display:flex; align-items:center; gap:10px; }
+.mc-desc { font-size:13px; color:var(--text3); line-height:1.7; margin-bottom:18px; }
+.mc-desc span { color:var(--orange); font-weight:600; }
+
+.mc-profile-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:20px; display:none; gap:20px; align-items:flex-start;
+  animation:card-in .35s cubic-bezier(0.34,1.56,0.64,1);
+}
+.mc-profile-card.vis { display:flex; }
+@keyframes card-in { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:none} }
+.mc-skin {
+  width:80px; height:80px; border-radius:var(--radius2); flex-shrink:0;
+  background:var(--bg3); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; font-size:36px;
+}
+.mc-info { flex:1; }
+.mc-pname { font-size:22px; font-weight:800; margin-bottom:2px; }
+.mc-puuid { font-size:11px; color:var(--text3); margin-bottom:14px; }
+.mc-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.mc-s {
+  background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius2); padding:12px 14px;
+  transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.mc-s:hover { border-color:var(--border2); transform:translateY(-2px); }
+.mc-s-v { font-size:18px; font-weight:800; color:var(--orange); }
+.mc-s-l { font-size:10px; color:var(--text3); margin-top:3px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; }
+
+.recent-players { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+.recent-title { font-size:13px; font-weight:700; color:var(--text2); margin-bottom:12px; text-transform:uppercase; letter-spacing:.5px; }
+
+/* ─────────────────────────────────────────
+   SUBSCRIPTION
+───────────────────────────────────────── */
+.plans { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.plan-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:24px; position:relative; overflow:hidden;
+  transition:all .3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.plan-card:hover { transform:translateY(-4px); box-shadow:0 20px 60px rgba(0,0,0,0.3); border-color:var(--border2); }
+.plan-card.featured { border-color:rgba(79,142,247,0.4); box-shadow:0 0 0 1px rgba(79,142,247,0.15); }
+.plan-badge {
+  position:absolute; top:14px; right:14px; padding:3px 10px; border-radius:20px;
+  background:var(--accent); color:#fff; font-size:10px; font-weight:700;
+}
+.plan-icon { font-size:28px; margin-bottom:10px; }
+.plan-name { font-size:18px; font-weight:800; margin-bottom:4px; }
+.plan-price { font-size:32px; font-weight:800; margin-bottom:16px; }
+.plan-price small { font-size:14px; color:var(--text3); font-weight:400; }
+.plan-features { list-style:none; margin-bottom:20px; }
+.plan-features li { font-size:13px; padding:5px 0; display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--border); }
+.plan-features li:last-child { border:none; }
+.fy { color:var(--green); }
+.fn { color:var(--text3); }
+.btn-plan {
+  width:100%; padding:12px; border-radius:var(--radius2); font-size:14px; font-weight:700; transition:all .25s;
+}
+.btn-plan.primary { background:var(--accent); border:none; color:#fff; box-shadow:0 4px 16px rgba(79,142,247,0.3); }
+.btn-plan.primary:hover { background:#5b98ff; transform:translateY(-1px); }
+.btn-plan.ghost { background:transparent; border:1px solid var(--border2); color:var(--text2); }
+.btn-plan.ghost:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+
+/* ─────────────────────────────────────────
+   ACCOUNT
+───────────────────────────────────────── */
+.acc-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.acc-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+.acc-card h3 { font-size:14px; font-weight:700; color:var(--text2); margin-bottom:16px; text-transform:uppercase; letter-spacing:.5px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.info-row:last-child { border:none; }
+.i-l { font-size:12px; color:var(--text3); font-weight:600; }
+.i-v { font-size:13px; font-weight:600; }
+.i-v.blur { filter:blur(4px); transition:filter .3s; }
+.i-v.blur:hover { filter:none; }
+.i-badge { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; background:var(--accent-dim); color:var(--accent); }
+.sec-row { display:flex; align-items:center; gap:12px; padding:10px; background:var(--bg3); border-radius:var(--radius2); margin-bottom:8px; transition:background .2s; }
+.sec-row:hover { background:var(--bg4); }
+.sec-ic { font-size:18px; }
+.sec-info { flex:1; }
+.sec-nm { font-size:13px; font-weight:600; }
+.sec-d { font-size:11px; color:var(--text3); margin-top:1px; }
+.btn-sm { padding:6px 14px; border-radius:var(--radius3); border:1px solid var(--border2); background:transparent; color:var(--text2); font-size:12px; font-weight:600; white-space:nowrap; transition:all .2s; }
+.btn-sm:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.btn-sm.danger { border-color:rgba(255,68,85,.3); color:var(--red); }
+.btn-sm.danger:hover { background:var(--red-dim); }
+
+/* ─────────────────────────────────────────
+   RIGHT COLUMN
+───────────────────────────────────────── */
+/* Leaderboard */
+.leaderboard {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:hidden; flex-shrink:0;
+}
+.lb-header {
+  display:flex; align-items:center; justify-content:space-between; padding:14px 16px;
+  border-bottom:1px solid var(--border);
+}
+.lb-title { font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px; }
+.lb-list { padding:8px; }
+.lb-item {
+  display:flex; align-items:center; gap:10px; padding:8px 10px;
+  border-radius:var(--radius3); transition:background .15s;
+}
+.lb-item:hover { background:var(--bg3); }
+.lb-rank {
+  width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:800; flex-shrink:0;
+  background:var(--bg4); color:var(--text3);
+}
+.lb-rank.gold { background:rgba(245,158,11,0.2); color:var(--orange); }
+.lb-rank.silver { background:rgba(156,163,175,0.2); color:#9ca3af; }
+.lb-rank.bronze { background:rgba(205,127,50,0.2); color:#cd7f32; }
+.lb-av {
+  width:28px; height:28px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
+  background:linear-gradient(135deg, var(--accent2), #6366f1);
+}
+.lb-name { font-size:13px; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lb-score { font-size:13px; font-weight:700; color:var(--text); }
+.lb-footer { padding:10px 12px; border-top:1px solid var(--border); }
+.btn-lb {
+  width:100%; padding:10px; border-radius:var(--radius2); background:var(--accent); border:none;
+  color:#fff; font-size:13px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:all .25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 2px 10px rgba(79,142,247,0.3);
+}
+.btn-lb:hover { background:#5b98ff; transform:translateY(-1px); box-shadow:0 6px 18px rgba(79,142,247,0.4); }
+
+/* Chat */
+.chat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  display:flex; flex-direction:column; overflow:hidden; flex:1; min-height:0;
+}
+.chat-header {
+  display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
+  border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.chat-title { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; display:flex; align-items:center; gap:6px; }
+.chat-messages { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:10px; min-height:0; }
+.msg {
+  display:flex; gap:9px; align-items:flex-start;
+  animation:msg-in .25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes msg-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.msg-av {
+  width:30px; height:30px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
+  background:linear-gradient(135deg, #6366f1, var(--accent));
+}
+.msg-content { flex:1; min-width:0; }
+.msg-meta { display:flex; align-items:center; gap:6px; margin-bottom:3px; }
+.msg-name { font-size:12px; font-weight:700; }
+.msg-time { font-size:10px; color:var(--text3); }
+.msg-text { font-size:13px; color:var(--text2); line-height:1.5; word-break:break-word; }
+.chat-input-wrap {
+  padding:10px 12px; border-top:1px solid var(--border); flex-shrink:0;
+  display:flex; align-items:center; gap:8px;
+}
+.chat-input {
+  flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius2);
+  padding:9px 14px; color:var(--text); font-size:13px; outline:none; transition:border-color .2s;
+}
+.chat-input::placeholder { color:var(--text3); }
+.chat-input:focus { border-color:var(--accent); }
+.btn-send {
+  width:34px; height:34px; border-radius:var(--radius3); background:var(--accent); border:none;
+  color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center;
+  transition:all .2s; flex-shrink:0;
+}
+.btn-send:hover { background:#5b98ff; transform:scale(1.08); }
+
+/* ─────────────────────────────────────────
+   LOADING
+───────────────────────────────────────── */
+.loading { display:flex; gap:5px; justify-content:center; padding:40px; }
+.loading span { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:lb 1.2s ease-in-out infinite; }
+.loading span:nth-child(2){animation-delay:.2s}
+.loading span:nth-child(3){animation-delay:.4s}
+@keyframes lb { 0%,60%,100%{transform:translateY(0);opacity:.3} 30%{transform:translateY(-8px);opacity:1} }
+
+/* ─────────────────────────────────────────
+   TOAST
+───────────────────────────────────────── */
+#toast {
+  position:fixed; bottom:20px; right:20px; z-index:9999;
+  background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius2);
+  padding:12px 16px; display:flex; align-items:center; gap:10px; min-width:240px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  transform:translateY(80px) scale(.95); opacity:0;
+  transition:all .35s cubic-bezier(0.34,1.56,0.64,1);
+}
+#toast.show { transform:none; opacity:1; }
+#toast .t-ic { font-size:16px; }
+#toast .t-msg { font-size:13px; font-weight:500; }
+
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="cur-dot" id="dot"></div>
+<div class="cur-ring" id="ring"></div>
+<div id="toast"><span class="t-ic" id="tic">✓</span><span class="t-msg" id="tmsg"></span></div>
+
+<!-- ══════════ AUTH ══════════ -->
+<div id="auth">
+  <div class="auth-bg"></div>
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🔐</div>
+      <div class="auth-logo-text">NexusDB</div>
+    </div>
+    <p class="auth-subtitle">Accès sécurisé — connectez-vous pour continuer</p>
+
+    <div class="auth-tabs">
+      <button class="a-tab on" id="tl" onclick="swTab('login')">Connexion</button>
+      <button class="a-tab" id="tr" onclick="swTab('reg')">Inscription</button>
+    </div>
+
+    <div id="fl">
+      <div class="field"><label>Email</label><input type="email" id="lem" placeholder="votre@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="lpw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="cap-row" onclick="toggleCap()">
+        <div class="cap-check" id="cap"><span id="capic"></span></div>
+        <span class="cap-txt">Je ne suis pas un robot</span>
+        <span style="margin-left:auto">🛡️</span>
+      </div>
+      <div id="bi" class="hidden brute-info" style="margin-bottom:12px">
+        <div class="brute-txt" id="bt"></div>
+        <div class="brute-bar"><div class="brute-fill" id="bf" style="width:0%"></div></div>
+      </div>
+      <button class="btn-auth" onclick="doLogin()">Se connecter</button>
+      <div class="auth-err" id="aerr"></div>
+      <div class="auth-demo">Démo : <span>admin@nexusdb.fr</span> / <span>Admin123!</span></div>
+    </div>
+
+    <div id="fr" class="hidden">
+      <div class="field"><label>Pseudo</label><input type="text" id="rnm" placeholder="VotrePseudo"></div>
+      <div class="field"><label>Email</label><input type="email" id="rem" placeholder="votre@email.com"></div>
+      <div class="field"><label>Mot de passe</label><input type="password" id="rpw" placeholder="8 caractères minimum"></div>
+      <div class="field"><label>Confirmer</label><input type="password" id="rpw2" placeholder="••••••••"></div>
+      <button class="btn-auth" onclick="doReg()">Créer le compte</button>
+      <div class="auth-err" id="rerr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sb-profile">
+      <div class="sb-avatar-wrap">
+        <div class="sb-avatar" id="sbav" onclick="go('account')">A</div>
+        <div class="sb-status"></div>
+      </div>
+      <div class="sb-name" id="sbnm">—</div>
+      <div class="sb-handle" id="sbhl">@—</div>
+    </div>
+
+    <div class="sb-nav">
+      <!-- Main -->
+      <div class="sb-section">
+        <div class="sb-item on" data-p="home" onclick="go('home')">
+          <span class="sb-icon">🏠</span> Accueil
+        </div>
+        <div class="sb-item" data-p="historique" onclick="go('historique')">
+          <span class="sb-icon">🕐</span> Historique
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-section-header"><span class="sb-section-label">Menu Principal</span></div>
+        <div class="sb-item" data-p="search" onclick="go('search')">
+          <span class="sb-icon">🔍</span> Recherche
+        </div>
+        <div class="sb-item" data-p="fivem" onclick="go('fivem')">
+          <span class="sb-icon">🎮</span> FiveM
+          <span class="sb-badge">RP</span>
+        </div>
+        <div class="sb-item" data-p="minecraft" onclick="go('minecraft')">
+          <span class="sb-icon">⛏️</span> Minecraft
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-section-header"><span class="sb-section-label">Compte</span></div>
+        <div class="sb-item" data-p="subscription" onclick="go('subscription')">
+          <span class="sb-icon">💎</span> Abonnement
+        </div>
+        <div class="sb-item" data-p="account" onclick="go('account')">
+          <span class="sb-icon">👤</span> Mon Compte
+          <span class="sb-badge pro">PRO</span>
+        </div>
+        <div class="sb-item" data-p="documents" onclick="go('documents')">
+          <span class="sb-icon">📄</span> Documents
+          <span class="sb-badge pro">PRO</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-bottom">
+      <button class="sb-bottom-btn" title="Thème">🌙</button>
+      <button class="sb-bottom-btn" title="Notifications">🔔</button>
+      <button class="sb-bottom-btn" title="Déconnexion" onclick="doLogout()">↪</button>
+    </div>
+  </nav>
+
+  <!-- CENTER + RIGHT -->
+  <div class="main">
+    <div class="center">
+
+      <!-- HOME -->
+      <div class="page on" id="p-home">
+        <!-- Game card -->
+        <div class="game-card">
+          <div class="game-header">
+            <div class="game-header-icon">🎮</div>
+            <div class="game-header-info">
+              <div class="game-header-title">
+                Nexus Snake
+                <span class="mini-jeu-badge">MINI-JEU</span>
+              </div>
+              <div class="game-header-sub">Mangez les points et battez les records !</div>
+            </div>
+            <div style="display:flex;gap:10px;margin-left:auto;align-items:center">
+              <div style="font-size:12px;color:var(--text3);display:flex;gap:12px">
+                <span>SCORE <strong id="gs" style="color:var(--text)">0</strong></span>
+                <span>NIV <strong id="gl" style="color:var(--text)">1</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="game-body">
+            <canvas id="gc"></canvas>
+            <div class="game-hud">
+              <span class="hud-item" id="ghud-score">0 pts</span>
+              <span class="hud-item" id="ghud-lvl">Niveau 1</span>
+            </div>
+            <div class="game-start-overlay" id="gstart">
+              <div class="game-start-title">🎮 Nexus Snake</div>
+              <button class="btn-play" onclick="startGame()">
+                <span>▶</span> JOUER
+              </button>
+              <div class="key-hint">
+                <span class="key-box">↑ ↓ ← →</span> pour se déplacer
+              </div>
+            </div>
+            <div class="game-over-overlay" id="gover">
+              <div class="go-title">GAME OVER</div>
+              <div class="go-score" id="goscore">0</div>
+              <div class="go-sub">POINTS</div>
+              <button class="btn-play" onclick="startGame()" style="margin-top:6px"><span>▶</span> REJOUER</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity -->
+        <div class="activity-card">
+          <div class="activity-tabs">
+            <button class="act-tab on">
+              <span class="act-tab-icon">⚡</span>
+              <span class="act-tab-label">Flux d'activité</span>
+            </button>
+            <div class="realtime-dot">
+              <div class="rt-dot"></div>
+              Temps réel
+            </div>
+            <button class="act-tab" style="margin-left:16px">
+              <span class="act-tab-icon">💬</span>
+              <span class="act-tab-label">Communauté</span>
+            </button>
+          </div>
+          <div class="activity-body" id="actfeed">
+            <div class="act-item">
+              <div class="act-title">Nouvelle inscription : <strong id="act-user">—</strong></div>
+              <div class="act-meta">
+                <span class="act-type member">MEMBRE</span>
+                <span id="act-time">—</span>
+              </div>
+            </div>
+            <div class="act-item">
+              <div class="act-title">Recherche effectuée dans la base FiveM</div>
+              <div class="act-meta"><span class="act-type search">RECHERCHE</span><span>Il y a 3 min</span></div>
+            </div>
+            <div class="act-item">
+              <div class="act-title">Connexion détectée : AdminNexus</div>
+              <div class="act-meta"><span class="act-type member">SESSION</span><span>Il y a 10 min</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORIQUE -->
+      <div class="page" id="p-historique">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px">
+          <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Historique des recherches</h2>
+          <div id="hist-list" style="display:flex;flex-direction:column;gap:8px">
+            <div style="text-align:center;padding:40px;color:var(--text3);font-size:13px">Aucune recherche enregistrée</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH -->
+      <div class="page" id="p-search">
+        <div class="search-header">
+          <h2>Recherche globale</h2>
+          <p>Recherchez par <span>nom</span>, <span>prénom</span>, <span>pseudo</span>, <span>numéro de téléphone</span>, <span>Discord ID</span>, <span>Steam ID</span>, <span>UUID Minecraft</span>, <span>IP</span>…</p>
+        </div>
+        <div class="search-bar-wrap">
+          <div class="search-bar-inner">
+            <span class="s-icon">🔍</span>
+            <input class="s-input" id="sinput" placeholder="Entrez votre recherche — nom, prénom, téléphone, Discord ID, pseudo…" onkeydown="if(event.key==='Enter')doSearch()">
+            <button class="btn-search" onclick="doSearch()">Rechercher</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="chip-label">Filtre :</span>
+            <button class="chip on" onclick="setF(this,'all')">Tout</button>
+            <button class="chip" onclick="setF(this,'fivem')">FiveM</button>
+            <button class="chip" onclick="setF(this,'mc')">Minecraft</button>
+            <button class="chip" onclick="setF(this,'banned')">Bannis</button>
+            <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+              <span class="chip-label" style="align-self:center">Exemples :</span>
+              <span class="chip" style="cursor:pointer" onclick="setq('DarkDriver')">DarkDriver</span>
+              <span class="chip" style="cursor:pointer" onclick="setq('123456789')">Discord ID</span>
+              <span class="chip" style="cursor:pointer" onclick="setq('Notch42')">Notch42</span>
+            </div>
+          </div>
+        </div>
+        <div class="results-grid" id="sres">
+          <div class="empty-state"><div class="empty-ic">🔍</div><div class="empty-txt">En attente d'une recherche…</div></div>
+        </div>
+      </div>
+
+      <!-- FIVEM -->
+      <div class="page" id="p-fivem">
+        <div class="fm-page-header">
+          <div class="fm-page-title">🚗 FiveM Database</div>
+          <div class="fm-page-desc">
+            Recherchez un joueur via son <span>Discord ID</span> ou son <span>Pseudo FiveM</span>.<br>
+            Accédez aux informations complètes : statut, grade, argent, warns, bans, identifiants…
+          </div>
+          <div class="fm-pills">
+            <span class="fm-pill">🔵 Discord ID</span>
+            <span class="fm-pill">🎮 Pseudo FiveM</span>
+            <span class="fm-pill">🔑 Steam ID</span>
+            <span class="fm-pill">📋 Licence FiveM</span>
+          </div>
+          <div style="display:flex;gap:10px">
+            <input class="s-input" id="fminput" placeholder="Entrez un Discord ID ou un Pseudo FiveM…" style="background:var(--bg3)" onkeydown="if(event.key==='Enter')doFmSearch()">
+            <button class="btn-search" onclick="doFmSearch()">Rechercher</button>
+          </div>
+        </div>
+        <div class="fm-stats-row">
+          <div class="fm-stat"><div class="fm-stat-v" id="fmon">—</div><div class="fm-stat-l">En ligne</div></div>
+          <div class="fm-stat"><div class="fm-stat-v" id="fmtot">—</div><div class="fm-stat-l">Total joueurs</div></div>
+          <div class="fm-stat"><div class="fm-stat-v" id="fmban">—</div><div class="fm-stat-l">Bannis</div></div>
+          <div class="fm-stat"><div class="fm-stat-v" id="fmwr">—</div><div class="fm-stat-l">Avertissements</div></div>
+        </div>
+        <div class="table-card">
+          <div class="table-head"><div>#</div><div>Joueur</div><div>Statut</div><div>Grade</div><div>Argent</div><div>Warns</div></div>
+          <div id="fmtbl">
+            <div class="no-data"><div class="no-data-ic">🎮</div><div class="no-data-txt">Effectuez une recherche ci-dessus<br>par <strong>Discord ID</strong> ou <strong>Pseudo FiveM</strong></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MINECRAFT -->
+      <div class="page" id="p-minecraft">
+        <div class="mc-header">
+          <div class="mc-title">⛏️ Minecraft Database</div>
+          <div class="mc-desc">
+            Recherchez un joueur via son <span>Pseudo Minecraft</span>.<br>
+            Consultez kills, morts, temps de jeu, grade, balance, UUID…
+          </div>
+          <div style="display:flex;gap:10px">
+            <input class="s-input" id="mcinput" placeholder="Entrez le pseudo Minecraft du joueur…" style="background:var(--bg3);border-color:rgba(245,158,11,0.2)" onkeydown="if(event.key==='Enter')doMcSearch()" onfocus="this.style.borderColor='var(--orange)'" onblur="this.style.borderColor='rgba(245,158,11,0.2)'">
+            <button class="btn-search" style="background:var(--orange);box-shadow:0 2px 12px rgba(245,158,11,0.3)" onclick="doMcSearch()">Rechercher</button>
+          </div>
+        </div>
+        <div class="mc-profile-card" id="mcprof">
+          <div class="mc-skin" id="mcskin">🟫</div>
+          <div class="mc-info">
+            <div class="mc-pname" id="mcpnm"></div>
+            <div class="mc-puuid" id="mcpuuid"></div>
+            <div class="mc-stats" id="mcstats"></div>
+          </div>
+        </div>
+        <div class="recent-players">
+          <div class="recent-title">Joueurs récents</div>
+          <div id="mcrec" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+
+      <!-- SUBSCRIPTION -->
+      <div class="page" id="p-subscription">
+        <div style="margin-bottom:4px"><h2 style="font-size:20px;font-weight:800">Abonnement</h2><p style="font-size:13px;color:var(--text3);margin-top:4px">Choisissez le plan adapté à vos besoins</p></div>
+        <div class="plans">
+          <div class="plan-card"><div class="plan-icon">⚡</div><div class="plan-name">Free</div><div class="plan-price">0€<small>/mois</small></div><ul class="plan-features"><li><span class="fy">✓</span>10 recherches/jour</li><li><span class="fy">✓</span>Base FiveM basique</li><li><span class="fn">✗</span>Minecraft</li><li><span class="fn">✗</span>Import fichiers</li><li><span class="fn">✗</span>API</li></ul><button class="btn-plan ghost">Plan actuel</button></div>
+          <div class="plan-card featured"><div class="plan-badge">Populaire</div><div class="plan-icon">🚀</div><div class="plan-name">Pro</div><div class="plan-price">9.99€<small>/mois</small></div><ul class="plan-features"><li><span class="fy">✓</span>Recherches illimitées</li><li><span class="fy">✓</span>FiveM + Minecraft</li><li><span class="fy">✓</span>Import fichiers DB</li><li><span class="fy">✓</span>Export CSV/JSON</li><li><span class="fn">✗</span>API REST</li></ul><button class="btn-plan primary" onclick="toast('Redirection vers le paiement…','🚀')">Choisir Pro</button></div>
+          <div class="plan-card"><div class="plan-icon">👑</div><div class="plan-name">Premium</div><div class="plan-price">24.99€<small>/mois</small></div><ul class="plan-features"><li><span class="fy">✓</span>Tout dans Pro</li><li><span class="fy">✓</span>API REST complète</li><li><span class="fy">✓</span>Webhooks Discord</li><li><span class="fy">✓</span>Support 24/7</li><li><span class="fy">✓</span>Panel admin custom</li></ul><button class="btn-plan ghost" onclick="toast('Redirection vers le paiement…','👑')">Choisir Premium</button></div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div class="page" id="p-account">
+        <div style="margin-bottom:4px"><h2 style="font-size:20px;font-weight:800">Mon compte</h2></div>
+        <div class="acc-grid">
+          <div class="acc-card">
+            <h3>Informations</h3>
+            <div class="info-row"><span class="i-l">Pseudo</span><span class="i-v" id="anm">—</span></div>
+            <div class="info-row"><span class="i-l">Email</span><span class="i-v" id="aem">—</span></div>
+            <div class="info-row"><span class="i-l">Mot de passe</span><span class="i-v blur" id="apw" title="Survoler pour révéler">••••••••</span></div>
+            <div class="info-row"><span class="i-l">Abonnement</span><span class="i-badge" id="apl">FREE</span></div>
+            <div class="info-row"><span class="i-l">Membre depuis</span><span class="i-v" id="asi">—</span></div>
+            <div class="info-row"><span class="i-l">Recherches</span><span class="i-v" id="asr">0 / 10</span></div>
+          </div>
+          <div class="acc-card">
+            <h3>Sécurité</h3>
+            <div class="sec-row"><div class="sec-ic">🔐</div><div class="sec-info"><div class="sec-nm">Authentification 2FA</div><div class="sec-d">Code OTP via app mobile</div></div><button class="btn-sm">Activer</button></div>
+            <div class="sec-row"><div class="sec-ic">🔑</div><div class="sec-info"><div class="sec-nm">Changer le mot de passe</div><div class="sec-d">Dernière modif : jamais</div></div><button class="btn-sm">Modifier</button></div>
+            <div class="sec-row"><div class="sec-ic">📱</div><div class="sec-info"><div class="sec-nm">Sessions actives</div><div class="sec-d">1 appareil connecté</div></div><button class="btn-sm">Gérer</button></div>
+            <div class="sec-row"><div class="sec-ic">🗑️</div><div class="sec-info"><div class="sec-nm">Supprimer le compte</div><div class="sec-d">Action irréversible</div></div><button class="btn-sm danger">Supprimer</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div class="page" id="p-documents">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;padding:60px 20px">
+          <div style="font-size:36px;margin-bottom:12px">📄</div>
+          <div style="font-size:16px;font-weight:700;margin-bottom:6px">Documents</div>
+          <div style="font-size:13px;color:var(--text3)">Disponible avec le plan Pro ou Premium</div>
+        </div>
+      </div>
+
+    </div><!-- /center -->
+
+    <!-- RIGHT COL -->
+    <div class="right-col">
+
+      <!-- Leaderboard -->
+      <div class="leaderboard">
+        <div class="lb-header">
+          <div class="lb-title">🏆 Classement</div>
+        </div>
+        <div class="lb-list" id="lbList">
+          <div class="lb-item"><div class="lb-rank gold">1</div><div class="lb-av">H</div><div class="lb-name">HectorDBurger</div><div class="lb-score">71819</div></div>
+          <div class="lb-item"><div class="lb-rank silver">2</div><div class="lb-av" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">D</div><div class="lb-name">dox</div><div class="lb-score">55151</div></div>
+          <div class="lb-item"><div class="lb-rank bronze">3</div><div class="lb-av" style="background:linear-gradient(135deg,#ef4444,#f97316)">X</div><div class="lb-name">xxx0xxx</div><div class="lb-score">50103</div></div>
+          <div class="lb-item"><div class="lb-rank">4</div><div class="lb-av" style="background:linear-gradient(135deg,#3dba6c,#059669)">Y</div><div class="lb-name">Yanko</div><div class="lb-score">45743</div></div>
+        </div>
+        <div class="lb-footer">
+          <button class="btn-lb" onclick="startGame();go('home')">🎮 Jouer</button>
+        </div>
+      </div>
+
+      <!-- Chat -->
+      <div class="chat-card">
+        <div class="chat-header">
+          <div class="chat-title">💬 Communauté</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3)"><div class="rt-dot"></div>En ligne</div>
+        </div>
+        <div class="chat-messages" id="chatMsgs">
+          <div class="msg"><div class="msg-av" style="background:linear-gradient(135deg,#6366f1,#4f8ef7)">N</div><div class="msg-content"><div class="msg-meta"><span class="msg-name">NAOMI_MISORA</span><span class="msg-time">00:50</span></div><div class="msg-text">Bonjour</div></div></div>
+          <div class="msg"><div class="msg-av" style="background:linear-gradient(135deg,#ef4444,#f97316)">S</div><div class="msg-content"><div class="msg-meta"><span class="msg-name">SEYNO</span><span class="msg-time">02:04</span></div><div class="msg-text">Slm</div></div></div>
+          <div class="msg"><div class="msg-av" style="background:linear-gradient(135deg,#ef4444,#f97316)">S</div><div class="msg-content"><div class="msg-meta"><span class="msg-name">SEYNO</span><span class="msg-time">08:10</span></div><div class="msg-text">Y'a rien de free...</div></div></div>
+        </div>
+        <div class="chat-input-wrap">
+          <input class="chat-input" id="chatIn" placeholder="Message..." onkeydown="if(event.key==='Enter')sendMsg()">
+          <button class="btn-send" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+
+    </div><!-- /right-col -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* ─── CURSOR ─── */
+const dot=document.getElementById('dot'),ring=document.getElementById('ring');
+document.addEventListener('mousemove',e=>{
+  dot.style.left=e.clientX+'px';dot.style.top=e.clientY+'px';
+  ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';
+});
+document.addEventListener('mouseover',e=>{
+  ring.classList.toggle('hover',!!e.target.closest('button,a,.sb-item,.result-card,.table-row,.lb-item,.msg,.plan-card,.mc-s,.fm-stat,.stat-card,.chip,.ex-chip,.fm-pill,.sb-avatar'));
+});
+
+/* ─── DATA ─── */
+const FM=[
+  {id:1,pseudo:'DarkDriver',discordId:'123456789012345678',discordTag:'DarkDriver#0001',license:'license:abc123',status:'online',rank:'Admin',money:250000,warns:0},
+  {id:2,pseudo:'SpeedKing',discordId:'234567890123456789',discordTag:'SpeedKing#4242',license:'license:bcd234',status:'offline',rank:'VIP',money:87400,warns:2},
+  {id:3,pseudo:'NightRacer',discordId:'345678901234567890',discordTag:'NightRacer#1337',license:'license:cde345',status:'offline',rank:'Joueur',money:12000,warns:1},
+  {id:4,pseudo:'SilentBob',discordId:'456789012345678901',discordTag:'SilentBob#9999',license:'license:def456',status:'banned',rank:'Banni',money:0,warns:5},
+  {id:5,pseudo:'GhostRider',discordId:'567890123456789012',discordTag:'GhostRider#7777',license:'license:efg567',status:'online',rank:'Modérateur',money:134000,warns:0},
+];
+const MC=[
+  {pseudo:'Notch42',uuid:'069a79f4-44e9-4726',discordTag:'Notch42#0001',rank:'ADMIN',kills:1840,deaths:203,playtime:'847h',balance:99999,banned:false},
+  {pseudo:'xXxSlayer',uuid:'853c80ef-3c37-49fd',discordTag:'xXxSlayer#6969',rank:'VIP',kills:532,deaths:891,playtime:'124h',balance:4500,banned:false},
+  {pseudo:'CrafterPro',uuid:'61699b2e-d327-4a01',discordTag:'CrafterPro#4321',rank:'Joueur',kills:78,deaths:45,playtime:'312h',balance:1200,banned:false},
+  {pseudo:'EnderKing',uuid:'45f50dff-d9a2-4f71',discordTag:'EnderKing#0420',rank:'MOD',kills:2100,deaths:178,playtime:'1200h',balance:28000,banned:false},
+];
+const USERS=[
+  {email:'admin@nexusdb.fr',pass:'Admin123!',name:'AdminNexus',plan:'PREMIUM',since:'Jan 2024'},
+  {email:'test@nexusdb.fr',pass:'Test123!',name:'TestUser',plan:'PRO',since:'Mar 2024'},
+];
+
+let user=null,srCount=0,srFilter='all',attempts=0,capOk=false,lockUntil=0,bestScore=0,histList=[];
+
+/* ─── AUTH ─── */
+function swTab(t){
+  document.getElementById('tl').classList.toggle('on',t==='login');
+  document.getElementById('tr').classList.toggle('on',t==='reg');
+  document.getElementById('fl').classList.toggle('hidden',t!=='login');
+  document.getElementById('fr').classList.toggle('hidden',t!=='reg');
+}
+function toggleCap(){
+  capOk=!capOk;
+  document.getElementById('cap').classList.toggle('ok',capOk);
+  document.getElementById('capic').textContent=capOk?'✓':'';
+}
+function doLogin(){
+  const now=Date.now();
+  if(lockUntil>now){setE('aerr','🔒 Verrouillé '+Math.ceil((lockUntil-now)/1000)+'s');return;}
+  if(!capOk){setE('aerr','Veuillez cocher la vérification');return;}
+  const em=g('lem').value.trim(),pw=g('lpw').value;
+  if(!em||!pw){setE('aerr','Champs incomplets');return;}
+  const u=USERS.find(u=>u.email.toLowerCase()===em.toLowerCase()&&u.pass===pw);
+  if(u){attempts=0;g('bi').classList.add('hidden');loginOk(u);}
+  else{
+    attempts++;
+    if(attempts>=5){lockUntil=Date.now()+30000;attempts=0;capOk=false;g('cap').classList.remove('ok');g('capic').textContent='';setE('aerr','🔒 Trop de tentatives — 30s');}
+    else{g('bi').classList.remove('hidden');g('bt').textContent=(5-attempts)+' tentative(s) restante(s)';g('bf').style.width=(attempts/5*100)+'%';setE('aerr','Email ou mot de passe incorrect');}
+  }
+}
+function doReg(){
+  const nm=g('rnm').value.trim(),em=g('rem').value.trim(),pw=g('rpw').value,pw2=g('rpw2').value;
+  if(!nm||!em||!pw||!pw2){setE('rerr','Champs incomplets');return;}
+  if(pw!==pw2){setE('rerr','Mots de passe différents');return;}
+  if(pw.length<8){setE('rerr','8 caractères minimum');return;}
+  if(USERS.find(u=>u.email.toLowerCase()===em.toLowerCase())){setE('rerr','Email déjà utilisé');return;}
+  const nu={email:em,pass:pw,name:nm,plan:'FREE',since:new Date().toLocaleDateString('fr')};
+  USERS.push(nu);loginOk(nu);
+}
+function loginOk(u){
+  user=u;
+  const a=g('auth');a.style.opacity='0';a.style.transform='scale(1.03)';a.style.transition='all .5s';
+  setTimeout(()=>{a.style.display='none';g('app').classList.add('on');initApp();},500);
+}
+function doLogout(){
+  user=null;
+  g('app').classList.remove('on');
+  const a=g('auth');a.style.display='flex';a.style.opacity='0';a.style.transform='scale(.97)';
+  setTimeout(()=>{a.style.transition='all .4s';a.style.opacity='1';a.style.transform='none';},10);
+  g('lem').value='';g('lpw').value='';setE('aerr','');capOk=false;g('cap').classList.remove('ok');g('capic').textContent='';
+  if(gameOn){clearInterval(gTimer);gameOn=false;}
+}
+
+/* ─── INIT ─── */
+function initApp(){
+  g('sbav').textContent=user.name[0].toUpperCase();
+  g('sbnm').textContent=user.name;
+  g('sbhl').textContent='@'+user.name.toLowerCase();
+  g('anm').textContent=user.name;
+  g('aem').textContent=user.email;
+  g('apw').title='Survoler : '+user.pass;
+  g('apl').textContent=user.plan;
+  g('asi').textContent=user.since;
+  updateSr();
+  g('fmon').textContent=FM.filter(p=>p.status==='online').length;
+  g('fmtot').textContent=FM.length;
+  g('fmban').textContent=FM.filter(p=>p.status==='banned').length;
+  g('fmwr').textContent=FM.reduce((s,p)=>s+(p.warns||0),0);
+  g('act-user').textContent=user.name;
+  g('act-time').textContent=new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+  renderMcRecent();
+  // Add activity
+  addActivity(`Connexion : ${user.name}`, 'SESSION');
+}
+function updateSr(){
+  const max=user.plan==='FREE'?10:'∞';
+  g('asr').textContent=srCount+' / '+max;
+}
+function g(id){return document.getElementById(id);}
+function setE(id,msg){document.getElementById(id).textContent=msg;}
+
+/* ─── NAVIGATION ─── */
+let curP='home';
+function go(page){
+  if(page===curP)return;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('on'));
+  const pg=document.getElementById('p-'+page);
+  if(pg){pg.classList.add('on');}
+  document.querySelectorAll(`.sb-item[data-p="${page}"]`).forEach(i=>i.classList.add('on'));
+  curP=page;
+}
+
+/* ─── SEARCH ─── */
+function setq(v){g('sinput').value=v;g('sinput').focus();}
+function setF(btn,f){
+  srFilter=f;
+  document.querySelectorAll('.search-bar-wrap .chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+}
+function doSearch(){
+  const q=g('sinput').value.trim().toLowerCase();
+  if(!q){toast('Entrez un terme de recherche','🔍');return;}
+  if(user.plan==='FREE'&&srCount>=10){toast('Limite atteinte — passez en Pro 🚀','🔒');return;}
+  srCount++;updateSr();
+  addActivity(`Recherche : "${q}"`, 'SEARCH');
+  histList.unshift({q,time:new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'})});
+  renderHist();
+  const res=g('sres');
+  res.innerHTML='<div class="loading"><span></span><span></span><span></span></div>';
+  setTimeout(()=>{
+    const all=[...FM.map(p=>({...p,_t:'fivem'})),...MC.map(p=>({...p,_t:'mc'}))];
+    let found=all.filter(p=>{
+      const fields=[p.pseudo,p.discordId,p.discordTag,p.license,p.uuid,p.status,p.rank].filter(Boolean).join(' ').toLowerCase();
+      if(!fields.includes(q))return false;
+      if(srFilter==='fivem')return p._t==='fivem';
+      if(srFilter==='mc')return p._t==='mc';
+      if(srFilter==='banned')return p.status==='banned'||p.banned;
+      return true;
+    });
+    if(!found.length){res.innerHTML=`<div class="empty-state"><div class="empty-ic">🔍</div><div class="empty-txt">Aucun résultat pour "${q}"</div></div>`;return;}
+    res.innerHTML=found.map(p=>`
+      <div class="result-card">
+        <div class="r-av">${p.pseudo[0].toUpperCase()}</div>
+        <div>
+          <div class="r-name">${p.pseudo}</div>
+          <div class="r-meta">${p._t==='fivem'?(p.discordTag||'—'):(p.uuid||'—')}</div>
+          <div class="r-tags">
+            <span class="tag ${p._t==='fivem'?'t-fm':'t-mc'}">${p._t==='fivem'?'FiveM':'Minecraft'}</span>
+            ${p.status==='banned'||p.banned?'<span class="tag t-ban">Banni</span>':''}
+            ${p.status==='online'?'<span class="tag t-on">En ligne</span>':''}
+          </div>
+        </div>
+        <div>
+          <div class="r-val">${p._t==='fivem'?(p.money||0).toLocaleString()+'$':(p.kills||0)}</div>
+          <div class="r-vlbl">${p._t==='fivem'?'Argent':'Kills'}</div>
+        </div>
+      </div>`).join('');
+  },400);
+}
+function renderHist(){
+  const el=g('hist-list');
+  if(!histList.length){el.innerHTML='<div style="text-align:center;padding:40px;color:var(--text3);font-size:13px">Aucune recherche</div>';return;}
+  el.innerHTML=histList.map(h=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:var(--radius2);font-size:13px">
+      <span>🔍 ${h.q}</span><span style="color:var(--text3);font-size:11px">${h.time}</span>
+    </div>`).join('');
+}
+
+/* ─── FIVEM ─── */
+function doFmSearch(){
+  const q=g('fminput').value.trim().toLowerCase();
+  const data=q?FM.filter(p=>p.pseudo.toLowerCase().includes(q)||p.discordId.includes(q)||p.discordTag.toLowerCase().includes(q)):FM;
+  renderFm(data,q);
+}
+function renderFm(data,q=''){
+  if(!data.length){g('fmtbl').innerHTML=`<div class="no-data"><div class="no-data-ic">🔍</div><div class="no-data-txt">Aucun résultat pour <strong>"${q}"</strong></div></div>`;return;}
+  g('fmtbl').innerHTML=data.map((p,i)=>{
+    const s=p.status||'offline';
+    const bc=s==='online'?'b-on':s==='banned'?'b-ban':'b-off';
+    const bl=s==='online'?'En ligne':s==='banned'?'Banni':'Hors ligne';
+    return`<div class="table-row">
+      <div class="t-num">${i+1}</div>
+      <div><div class="t-nm">${p.pseudo}</div><div class="t-id">${p.discordTag||'—'}</div></div>
+      <div><span class="bdg ${bc}">${bl}</span></div>
+      <div><span class="bdg b-rank">${p.rank||'—'}</span></div>
+      <div class="t-money">${typeof p.money==='number'?p.money.toLocaleString()+'$':'—'}</div>
+      <div class="t-warns">${p.warns||0}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── MINECRAFT ─── */
+function renderMcRecent(){
+  g('mcrec').innerHTML=MC.map(p=>`
+    <div class="result-card" onclick="showMc('${p.pseudo}')" style="cursor:pointer">
+      <div class="r-av" style="background:linear-gradient(135deg,#92400e,#f59e0b)">${p.pseudo[0]}</div>
+      <div><div class="r-name">${p.pseudo}</div><div class="r-meta">${p.uuid}</div></div>
+      <div><div class="r-val" style="font-size:13px;color:var(--orange)">${p.rank}</div><div class="r-vlbl">Grade</div></div>
+    </div>`).join('');
+}
+function doMcSearch(){
+  const q=g('mcinput').value.trim().toLowerCase();
+  if(!q)return;
+  const p=MC.find(x=>x.pseudo.toLowerCase().includes(q));
+  if(p)showMc(p.pseudo);
+  else toast('Joueur introuvable','❌');
+}
+function showMc(nm){
+  const p=MC.find(x=>x.pseudo===nm);if(!p)return;
+  g('mcinput').value=p.pseudo;
+  g('mcpnm').textContent=p.pseudo;
+  g('mcpuuid').textContent='UUID: '+p.uuid+' • Discord: '+(p.discordTag||'—');
+  g('mcstats').innerHTML=[
+    {v:p.kills,l:'Kills'},{v:p.deaths,l:'Morts'},
+    {v:p.playtime,l:'Temps de jeu'},{v:p.rank,l:'Grade'},
+    {v:p.balance.toLocaleString(),l:'Balance'},
+    {v:(p.kills-p.deaths>0?'+':'')+(p.kills-p.deaths),l:'K/D Net'},
+  ].map(s=>`<div class="mc-s"><div class="mc-s-v">${s.v}</div><div class="mc-s-l">${s.l}</div></div>`).join('');
+  g('mcprof').classList.add('vis');
+}
+
+/* ─── ACTIVITY ─── */
+function addActivity(title,type){
+  const feed=g('actfeed');
+  const types={SEARCH:'search',SESSION:'member',BAN:'ban',MEMBER:'member'};
+  const div=document.createElement('div');
+  div.className='act-item';
+  div.innerHTML=`<div class="act-title">${title}</div><div class="act-meta"><span class="act-type ${types[type]||'member'}">${type}</span><span>${new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'})}</span></div>`;
+  feed.prepend(div);
+  if(feed.children.length>8)feed.removeChild(feed.lastChild);
+}
+
+/* ─── CHAT ─── */
+function sendMsg(){
+  const inp=g('chatIn');
+  const msg=inp.value.trim();
+  if(!msg)return;
+  const msgs=g('chatMsgs');
+  const div=document.createElement('div');div.className='msg';
+  div.innerHTML=`<div class="msg-av">${user.name[0]}</div><div class="msg-content"><div class="msg-meta"><span class="msg-name">${user.name.toUpperCase()}</span><span class="msg-time">${new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="msg-text">${msg}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  inp.value='';
+}
+
+/* ─── TOAST ─── */
+let toastTimer=null;
+function toast(msg,ic='✓'){
+  g('tic').textContent=ic;g('tmsg').textContent=msg;
+  g('toast').classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>g('toast').classList.remove('show'),3000);
+}
+
+/* ─── CLOCK ─── */
+setInterval(()=>{const n=new Date();},1000);
+
+/* ─── SNAKE GAME ─── */
+const CELL=16;
+let snake,dir,ndir,food,gS,gLv,gTk,gameOn=false,gTimer=null;
+function startGame(){
+  g('gstart').style.display='none';
+  g('gover').classList.remove('show');
+  const canvas=g('gc'),parent=canvas.parentElement;
+  canvas.width=parent.clientWidth;canvas.height=parent.clientHeight;
+  const cols=Math.floor(canvas.width/CELL),rows=Math.floor(canvas.height/CELL);
+  snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)}];
+  dir={x:1,y:0};ndir={x:1,y:0};gS=0;gLv=1;gTk=0;
+  food=rf(cols,rows);gameOn=true;
+  if(gTimer)clearInterval(gTimer);
+  gTimer=setInterval(()=>tick(canvas,cols,rows),100);
+  g('gs').textContent='0';g('gl').textContent='1';
+}
+function rf(c,r){return{x:Math.floor(Math.random()*c),y:Math.floor(Math.random()*r)};}
+function tick(canvas,cols,rows){
+  const ctx=canvas.getContext('2d');gTk++;
+  if(gTk%60===0){gLv++;g('gl').textContent=gLv;}
+  dir=ndir;
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(head.x<0||head.x>=cols||head.y<0||head.y>=rows||snake.some(s=>s.x===head.x&&s.y===head.y)){gameOver();return;}
+  snake.unshift(head);
+  if(head.x===food.x&&head.y===food.y){gS+=10*gLv;g('gs').textContent=gS;g('ghud-score').textContent=gS+' pts';food=rf(cols,rows);}
+  else snake.pop();
+  g('ghud-lvl').textContent='Niveau '+gLv;
+
+  // Draw
+  ctx.fillStyle='#0d0f12';ctx.fillRect(0,0,canvas.width,canvas.height);
+  // Grid
+  ctx.strokeStyle='rgba(79,142,247,0.04)';ctx.lineWidth=.5;
+  for(let x=0;x<cols;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,canvas.height);ctx.stroke();}
+  for(let y=0;y<rows;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(canvas.width,y*CELL);ctx.stroke();}
+  // Food
+  ctx.shadowBlur=12;ctx.shadowColor='#4f8ef7';ctx.fillStyle='#4f8ef7';
+  ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  // Snake
+  snake.forEach((s,i)=>{
+    const t=i/snake.length;
+    ctx.fillStyle=i===0?'#5b98ff':`rgba(${Math.round(79+t*30)},${Math.round(142-t*60)},${Math.round(247-t*100)},${1-t*.4})`;
+    ctx.shadowBlur=i===0?8:0;ctx.shadowColor='#4f8ef7';
+    rr(ctx,s.x*CELL+1,s.y*CELL+1,CELL-2,CELL-2,3);ctx.fill();ctx.shadowBlur=0;
+  });
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+function gameOver(){
+  clearInterval(gTimer);gameOn=false;
+  bestScore=Math.max(bestScore,gS);
+  g('goscore').textContent=gS;
+  g('gover').classList.add('show');
+  // Update leaderboard
+  updateLB(user.name,gS);
+}
+function updateLB(nm,score){
+  const list=g('lbList');
+  // Simple add to LB
+  const existing=[
+    {nm:'HectorDBurger',sc:71819},{nm:'dox',sc:55151},{nm:'xxx0xxx',sc:50103},{nm:'Yanko',sc:45743}
+  ];
+  existing.push({nm,sc:score});
+  existing.sort((a,b)=>b.sc-a.sc);
+  const top=existing.slice(0,4);
+  const rankClass=['gold','silver','bronze',''];
+  list.innerHTML=top.map((e,i)=>`
+    <div class="lb-item">
+      <div class="lb-rank ${rankClass[i]||''}">${i+1}</div>
+      <div class="lb-av">${e.nm[0].toUpperCase()}</div>
+      <div class="lb-name">${e.nm}</div>
+      <div class="lb-score">${e.sc.toLocaleString()}</div>
+    </div>`).join('');
+}
+document.addEventListener('keydown',e=>{
+  if(!gameOn)return;
+  const k={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
+  const d=k[e.key];
+  if(d&&!(d.x===-dir.x&&d.y===-dir.y)){ndir=d;e.preventDefault();}
+});
+</script>
+</body>
+</html>
